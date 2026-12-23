@@ -7,9 +7,6 @@ using MeriClean;
 
 internal static class RecycleIntegrationTest
 {
-    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet=System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling=true, SetLastError=true)]
-    private static extern bool CreateHardLinkW(string link, string original, IntPtr security);
-
     [STAThread]
     private static int Main()
     {
@@ -36,21 +33,7 @@ internal static class RecycleIntegrationTest
             Console.WriteLine("Recycle was not confirmed. The test never attempts a permanent-delete fallback.");
             return 1;
         }
-        string original = Path.Combine(fixtureRoot, "keeper-" + Guid.NewGuid().ToString("N") + ".txt");
-        string alias = Path.Combine(fixtureRoot, "alias-" + Guid.NewGuid().ToString("N") + ".txt");
-        const string contents = "MeriClean hard link test data only.";
-        File.WriteAllText(original, contents);
-        if (!CreateHardLinkW(alias,original,IntPtr.Zero)) throw new System.ComponentModel.Win32Exception();
-        var linked = ScanEngine.CaptureSnapshot(alias);
-        if (linked.LinkCount != 2) throw new IOException("Missing link");
-        using (CleanupGuard.Acquire(linked, null))
-            result = RecycleService.RecycleFiles(new[] { alias }, IntPtr.Zero).Single();
-        if (!result.Success || File.Exists(alias) || File.ReadAllText(original) != contents)
-        {
-            Console.WriteLine("Hard link recycle failed: " + result.Error);
-            return 1;
-        }
-        Console.WriteLine("PASS: Windows confirmed recycling only the selected alias. Original test data unchanged.");
+        Console.WriteLine("Confirmed by Windows PostDeleteItem Recycle Bin item. No user files touched.");
         return 0;
     }
 }

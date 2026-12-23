@@ -57,8 +57,7 @@ internal static class MainFormTests
         string path = @"\\server\Dự án\" + new string('x', 320) + ".jpg";
         Field<List<StoredFile>>(form,"inventoryRows").Add(new StoredFile { Snapshot = new FileSnapshot { FullPath = path } });
         Field<List<CatalogIssueRow>>(form,"issueRows").Add(new CatalogIssueRow { Path = path, Reason = "test" });
-        Field<List<ResultRow>>(form,"linkRows").Add(new ResultRow { File = new FileSnapshot { FullPath = path, LinkCount = 2 } });
-        foreach (string name in new[] { "inventoryGrid", "issueGrid", "linkGrid", "duplicatesGrid", "oldGrid" }) {
+        foreach (string name in new[] { "inventoryGrid", "issueGrid", "duplicatesGrid", "oldGrid" }) {
             var grid = Field<PathGrid>(form, name);
             bool media = name == "oldGrid" || name == "duplicatesGrid";
             if (!media) grid.RowCount = 1;

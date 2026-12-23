@@ -452,7 +452,7 @@ namespace MeriClean
             return false;
         }
 
-        internal static FileSnapshot CaptureSnapshot(string path)
+        private static FileSnapshot CaptureSnapshot(string path)
         {
             using (var handle = CreateFile(path, 0, 7, IntPtr.Zero, 3, 0x00200000, IntPtr.Zero))
             {

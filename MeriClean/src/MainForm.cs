@@ -27,12 +27,12 @@ namespace MeriClean
         public string Path, Category, Reason;
     }
 
-    internal sealed partial class MainForm : Form
+    internal sealed class MainForm : Form
     {
         private const string DefaultExtensions = ".mp4, .mov, .mkv, .avi, .wmv, .m4v, .webm, .mpg, .mpeg, .mts, .m2ts, .mxf, .3gp, .jpg, .jpeg, .png, .gif, .webp, .bmp, .tif, .tiff, .heic, .heif, .dng, .cr2, .cr3, .nef, .arw, .orf, .rw2, .raf, .psd, .psb, .exr, .dpx";
         private readonly Panel pages = new Panel();
-        private readonly Panel[] views = new Panel[8];
-        private readonly Button[] nav = new Button[8];
+        private readonly Panel[] views = new Panel[7];
+        private readonly Button[] nav = new Button[7];
         private Label pageTitle, pageSubtitle, statusText, statusDetail, selectionText;
         private Label driveSummary, spaceSummary, duplicatesSummary, oldSummary;
         private FlowLayoutPanel driveCards;
@@ -56,9 +56,9 @@ namespace MeriClean
         private CatalogScanResult catalogResult;
         private DatabaseSummary catalogSummary;
         private const int CatalogPageSize = 500;
-        private readonly long[] catalogOffsets = new long[5];
-        private readonly Label[] catalogPageLabels = new Label[5];
-        private readonly NumericUpDown[] catalogPageInputs = new NumericUpDown[5];
+        private readonly long[] catalogOffsets = new long[4];
+        private readonly Label[] catalogPageLabels = new Label[4];
+        private readonly NumericUpDown[] catalogPageInputs = new NumericUpDown[4];
         private readonly List<StoredFile> inventoryRows = new List<StoredFile>();
         private readonly List<CatalogIssueRow> issueRows = new List<CatalogIssueRow>();
         private DataGridView inventoryGrid, issueGrid;
@@ -81,7 +81,7 @@ namespace MeriClean
         internal MainForm(string historyPath)
         {
             historyFile = historyPath;
-            Text = "MeriClean 1.3.2 — Dọn ổ đĩa";
+            Text = "MeriClean 1.3.1 — Dọn ổ đĩa";
             Font = new Font("Segoe UI", 9F);
             BackColor = Theme.Background;
             ForeColor = Theme.Ink;
@@ -96,7 +96,7 @@ namespace MeriClean
             BuildResults(2, true);
             BuildInventory();
             BuildIssues();
-            BuildLinks(); BuildLog(); views[6].Controls.Add(new DriveHealthView());
+            BuildLog(); views[6].Controls.Add(new DriveHealthView());
             ShowPage(0);
             progressTimer = new System.Windows.Forms.Timer { Interval = 200 };
             progressTimer.Tick += delegate { UpdateProgress(); };
@@ -104,7 +104,7 @@ namespace MeriClean
             Shown += async delegate { await DiscoverDrives(); };
             FormClosing += OnClosing;
             RestoreHistory();
-            Log("Mở MeriClean 1.3.2");
+            Log("Mở MeriClean 1.3.1");
         }
 
         private void BuildShell()
@@ -117,11 +117,11 @@ namespace MeriClean
             brand.Location = new Point(68, 31); sidebar.Controls.Add(brand);
             var sub = Theme.Label("KHÔNG GIAN CHO ĐIỀU MỚI", 7.7F, Color.FromArgb(147, 170, 198), false);
             sub.Location = new Point(25, 82); sidebar.Controls.Add(sub);
-            string[] labels = { "01    Chọn nơi quét", "02    File trùng", "03    Video / ảnh cũ", "04    Tất cả file", "05    Mục chưa kiểm tra", "06    Nhật ký", "07    Sức khỏe ổ đĩa", "08    Hard Link" };
+            string[] labels = { "01    Chọn nơi quét", "02    File trùng", "03    Video / ảnh cũ", "04    Tất cả file", "05    Mục chưa kiểm tra", "06    Nhật ký", "07    Sức khỏe ổ đĩa" };
             for (int i = 0; i < nav.Length; i++)
             {
                 int index = i;
-                nav[i] = new Button { Text = labels[i], Location = new Point(12, 122 + i * 46),
+                nav[i] = new Button { Text = labels[i], Location = new Point(12, 145 + i * 49),
                     Size = new Size(194, 44), FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleLeft,
                     Padding = new Padding(14, 0, 0, 0), Font = new Font("Segoe UI", 10, FontStyle.Bold),
                     ForeColor = Color.FromArgb(176, 194, 216), BackColor = Theme.Navy, Cursor = Cursors.Hand };
@@ -129,7 +129,7 @@ namespace MeriClean
                 nav[i].Click += delegate { ShowPage(index); };
                 sidebar.Controls.Add(nav[i]);
             }
-            var footer = new Panel { Dock = DockStyle.Bottom, Height = 118, Padding = new Padding(24, 16, 16, 12) };
+            var footer = new Panel { Dock = DockStyle.Bottom, Height = 140, Padding = new Padding(24, 16, 16, 12) };
             footer.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "BẠN LUÔN QUYẾT ĐỊNH\n\nXem trước, chọn file, rồi dọn.\nCó thể khôi phục từ Thùng rác.",
                 ForeColor = Color.FromArgb(160, 181, 207), Font = new Font("Segoe UI", 9), AutoSize = false });
             sidebar.Controls.Add(footer);
@@ -291,7 +291,7 @@ namespace MeriClean
             BuildPager(view, old ? 1 : 0);
         }
 
-        private DataGridView MakeGrid(bool old, bool links = false)
+        private DataGridView MakeGrid(bool old)
         {
             var grid = new PathGrid { Dock = DockStyle.Fill, BackgroundColor = Color.White, BorderStyle = BorderStyle.None,
                 AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeRows = false,
@@ -308,7 +308,7 @@ namespace MeriClean
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Path", HeaderText = "Đường dẫn đầy đủ", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 160, ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
             grid.CellValueNeeded += delegate(object sender, DataGridViewCellValueEventArgs e)
             {
-                var list = links ? linkRows : old ? oldRows : duplicateRows; if (e.RowIndex < 0 || e.RowIndex >= list.Count) return; var r = list[e.RowIndex];
+                var list = old ? oldRows : duplicateRows; if (e.RowIndex < 0 || e.RowIndex >= list.Count) return; var r = list[e.RowIndex];
                 switch (e.ColumnIndex)
                 {
                     case 0: e.Value = r.Selected; break;
@@ -321,19 +321,19 @@ namespace MeriClean
             };
             grid.CellValuePushed += delegate(object sender, DataGridViewCellValueEventArgs e)
             {
-                var list = links ? linkRows : old ? oldRows : duplicateRows; if (e.RowIndex < 0 || e.RowIndex >= list.Count || e.ColumnIndex != 0 || busy || catalogLoading) return;
+                var list = old ? oldRows : duplicateRows; if (e.RowIndex < 0 || e.RowIndex >= list.Count || e.ColumnIndex != 0 || busy || catalogLoading) return;
                 var r = list[e.RowIndex];
                 if (catalogResult != null) { QueueCatalogSelection(r.StoredId, !r.Protected && Convert.ToBoolean(e.Value)); return; }
                 SetPathsSelected(new[] { r.File.FullPath }, !r.Protected && Convert.ToBoolean(e.Value));
             };
             grid.CellBeginEdit += delegate(object sender, DataGridViewCellCancelEventArgs e)
-            { var list = links ? linkRows : old ? oldRows : duplicateRows; if (e.RowIndex < 0 || e.RowIndex >= list.Count || busy || catalogLoading || !CanReviewCleanup() || list[e.RowIndex].Protected) e.Cancel = true; };
+            { var list = old ? oldRows : duplicateRows; if (e.RowIndex < 0 || e.RowIndex >= list.Count || busy || catalogLoading || !CanReviewCleanup() || list[e.RowIndex].Protected) e.Cancel = true; };
             grid.CurrentCellDirtyStateChanged += delegate { if (grid.IsCurrentCellDirty) grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
             grid.CellFormatting += delegate(object sender, DataGridViewCellFormattingEventArgs e)
-            { var list = links ? linkRows : old ? oldRows : duplicateRows; if (e.RowIndex >= 0 && e.RowIndex < list.Count && list[e.RowIndex].Protected) e.CellStyle.ForeColor = Theme.Teal; };
+            { var list = old ? oldRows : duplicateRows; if (e.RowIndex >= 0 && e.RowIndex < list.Count && list[e.RowIndex].Protected) e.CellStyle.ForeColor = Theme.Teal; };
             grid.CellToolTipTextNeeded += delegate(object sender, DataGridViewCellToolTipTextNeededEventArgs e)
-            { var list = links ? linkRows : old ? oldRows : duplicateRows; if (e.RowIndex >= 0 && e.RowIndex < list.Count) e.ToolTipText = list[e.RowIndex].File.FullPath; };
-            grid.CellDoubleClick += delegate(object sender, DataGridViewCellEventArgs e) { if (e.RowIndex >= 0 && e.ColumnIndex > 0) { if (links) ShowFamily(e.RowIndex); else OpenSelectedLocation(old); } };
+            { var list = old ? oldRows : duplicateRows; if (e.RowIndex >= 0 && e.RowIndex < list.Count) e.ToolTipText = list[e.RowIndex].File.FullPath; };
+            grid.CellDoubleClick += delegate(object sender, DataGridViewCellEventArgs e) { if (e.RowIndex >= 0 && e.ColumnIndex > 0) OpenSelectedLocation(old); };
             return grid;
         }
 
@@ -434,11 +434,10 @@ namespace MeriClean
         private void ShowPage(int index)
         {
             activePage = index;
-            string[] titles = { "Dọn ổ đĩa, gọn không gian.", "Những file có cùng nội dung", "Video / ảnh đã lâu chưa sửa", "Danh mục file đã ghi nhận", "Phần chưa thể kiểm tra", "Theo dõi mỗi lần rà soát", "Sức khỏe ổ đĩa", "Hard Link · Đường dẫn chung dữ liệu" };
-            string[] descriptions = { "Chọn phạm vi và bộ lọc. Mọi kết quả đều được xem trước khi dọn.", "Chọn bản dư cần dọn. Luôn giữ lại ít nhất một bản trong mỗi nhóm.", "Source đã quá mốc chỉnh sửa.", "Gồm file ẩn và hệ thống đọc được. Mỗi trang chỉ nạp tối đa 500 file.", "Xem từng đường dẫn và lý do; thư mục không đọc được có thể chứa số file chưa biết.", "Thông tin quét và dọn; báo cáo đầy đủ được giữ trong dữ liệu lượt quét.", "Chỉ số của từng thiết bị lưu trữ do Windows cung cấp.", "Nhấp đúp một dòng để xem các đường dẫn liên quan. Chọn riêng từng đường dẫn cần dọn." };
+            string[] titles = { "Dọn ổ đĩa, gọn không gian.", "Những file có cùng nội dung", "Video / ảnh đã lâu chưa sửa", "Danh mục file đã ghi nhận", "Phần chưa thể kiểm tra", "Theo dõi mỗi lần rà soát", "Sức khỏe ổ đĩa" };
+            string[] descriptions = { "Chọn phạm vi và bộ lọc. Mọi kết quả đều được xem trước khi dọn.", "Chọn bản dư cần dọn. Luôn giữ lại ít nhất một bản trong mỗi nhóm.", "Source đã quá mốc chỉnh sửa.", "Gồm file ẩn và hệ thống đọc được. Mỗi trang chỉ nạp tối đa 500 file.", "Xem từng đường dẫn và lý do; thư mục không đọc được có thể chứa số file chưa biết.", "Thông tin quét và dọn; báo cáo đầy đủ được giữ trong dữ liệu lượt quét.", "Chỉ số của từng thiết bị lưu trữ do Windows cung cấp." };
             pageTitle.Text = titles[index]; pageSubtitle.Text = descriptions[index];
             for (int i = 0; i < views.Length; i++) { views[i].Visible = i == index; nav[i].BackColor = i == index ? Color.FromArgb(43, 65, 94) : Theme.Navy; nav[i].ForeColor = i == index ? Color.White : Color.FromArgb(176, 194, 216); }
-            if (catalogResult != null && index == 7 && !busy) QueueCatalogPage(4, catalogOffsets[4]);
             if (catalogResult != null && index >= 1 && index <= 4 && !busy) QueueCatalogPage(index - 1, catalogOffsets[index - 1]);
         }
 
@@ -489,7 +488,7 @@ namespace MeriClean
             var options = new ScanOptions { Roots = roots, FindDuplicates = false, FindOldSources = oldOption.Checked,
                 SourceAgeYears = (int)ageInput.Value, SourceExtensions = extensions };
             result = null; catalogResult = null; catalogSummary = null;
-            linkRows.Clear(); linkGrid.RowCount = 0; duplicateRows.Clear(); oldRows.Clear(); inventoryRows.Clear(); issueRows.Clear();
+            duplicateRows.Clear(); oldRows.Clear(); inventoryRows.Clear(); issueRows.Clear();
             duplicatesGrid.RowCount = oldGrid.RowCount = inventoryGrid.RowCount = issueGrid.RowCount = 0;
             cachedSelectedCount = cachedSelectedBytes = 0; catalogLoadVersion++;
             nav[1].Text = "02    File trùng"; nav[2].Text = "03    Video / ảnh cũ";
@@ -536,7 +535,6 @@ namespace MeriClean
             {
                 using (var db = new ScanDatabase(scan.DatabasePath, false))
                 {
-                    legacyLinks = db.GetInfo("hardlinks") != "1";
                     inventoryOnly = db.GetInfo("analysis") == "0";
                     if (clearSelection)
                         db.ExecuteWrite("UPDATE files SET old_candidate=0 WHERE old_candidate=1 AND (modified_utc<=? OR modified_utc>?)", DateTime.FromFileTimeUtc(0).Ticks, DateTime.MaxValue.Ticks);
@@ -549,7 +547,7 @@ namespace MeriClean
 
             result = null; catalogResult = scan; catalogSummary = summary;
             cachedSelectedCount = summary.SelectedCount; cachedSelectedBytes = summary.SelectedBytes;
-            linkRows.Clear(); linkGrid.RowCount = 0; duplicateRows.Clear(); oldRows.Clear(); inventoryRows.Clear(); issueRows.Clear();
+            duplicateRows.Clear(); oldRows.Clear(); inventoryRows.Clear(); issueRows.Clear();
             duplicatesGrid.RowCount = oldGrid.RowCount = inventoryGrid.RowCount = issueGrid.RowCount = 0;
             for (int i = 0; i < catalogOffsets.Length; i++) catalogOffsets[i] = 0;
             UpdateCatalogSummaries(); UpdateSelection();
@@ -560,8 +558,7 @@ namespace MeriClean
             if (catalogSummary == null || catalogResult == null) return;
             duplicatesSummary.Text = !catalogResult.CanClean ? "Chưa hoàn tất kiểm tra trùng" : inventoryOnly ? "Danh mục chưa kiểm tra trùng" : catalogSummary.DuplicateGroups.ToString("N0") + " nhóm trùng · " + Theme.Bytes(catalogSummary.ReclaimableBytes) + " bản dư";
             oldSummary.Text = catalogSummary.OldCount.ToString("N0") + " video / ảnh cũ · trước " + catalogResult.CutoffUtc.ToLocalTime().ToString("dd/MM/yyyy");
-            inventorySummary.Text = catalogSummary.FileCount.ToString("N0") + " đường dẫn · " + Theme.Bytes(catalogSummary.TotalBytes) + " theo tên · " + Theme.Bytes(catalogSummary.UniqueBytes) + " sau khi gộp Hard Link";
-            linkSummary.Text = catalogSummary.LinkRows.ToString("N0") + " đường dẫn · " + catalogSummary.LinkData.ToString("N0") + " file độc lập" + (legacyLinks ? " · Quét mới để kiểm tra và dọn" : "");
+            inventorySummary.Text = catalogSummary.FileCount.ToString("N0") + " file có metadata / " + catalogResult.FilesDiscovered.ToString("N0") + " file phát hiện";
             issuesSummary.Text = catalogSummary.IssueCount.ToString("N0") + " mục cần xem · không suy ra số file con trong thư mục chưa đọc được";
             nav[1].Text = "02    File trùng"; nav[2].Text = "03    Video / ảnh cũ";
             nav[3].Text = "04    Tất cả file"; nav[4].Text = "05    Mục chưa kiểm tra";
@@ -597,7 +594,7 @@ namespace MeriClean
         private long CatalogCount(int mode)
         {
             if (catalogSummary == null) return 0;
-            return mode == 4 ? catalogSummary.LinkRows : mode == 0 ? catalogSummary.DuplicateRows : mode == 1 ? catalogSummary.OldCount : mode == 2 ? catalogSummary.FileCount : catalogSummary.IssueCount;
+            return mode == 0 ? catalogSummary.DuplicateRows : mode == 1 ? catalogSummary.OldCount : mode == 2 ? catalogSummary.FileCount : catalogSummary.IssueCount;
         }
 
         private async void QueueCatalogPage(int mode, long offset)
@@ -607,7 +604,7 @@ namespace MeriClean
 
         private async Task LoadCatalogPage(int mode, long offset)
         {
-            if (busy || catalogResult == null || mode < 0 || mode > 4) return;
+            if (busy || catalogResult == null || mode < 0 || mode > 3) return;
             int version = ++catalogLoadVersion; string path = catalogResult.DatabasePath;
             long count = CatalogCount(mode); long lastOffset = count == 0 ? 0 : ((count - 1) / CatalogPageSize) * CatalogPageSize;
             offset = Math.Max(0, Math.Min(offset, lastOffset));
@@ -620,18 +617,17 @@ namespace MeriClean
                 {
                     using (var db = new ScanDatabase(path, false))
                     {
-                        if (mode == 4) return (object)db.ReadLinks(offset, CatalogPageSize);
                         if (mode == 3) return (object)db.ReadIssuesPage(offset, CatalogPageSize).Select(q => new CatalogIssueRow { Id = q.Id, Path = q.Path, Category = q.Category, Reason = IssueReason.Describe(q.Category, q.Reason) }).ToList();
                         return (object)(mode == 2 ? db.ReadInventoryPage(offset, CatalogPageSize) : db.ReadPage(mode == 1, offset, CatalogPageSize));
                     }
                 });
                 if (version != catalogLoadVersion || IsDisposed || catalogResult == null || catalogResult.DatabasePath != path) return;
                 catalogOffsets[mode] = offset;
-                if (mode < 2 || mode == 4)
+                if (mode < 2)
                 {
-                    var target = mode == 4 ? linkRows : mode == 0 ? duplicateRows : oldRows; target.Clear();
+                    var target = mode == 0 ? duplicateRows : oldRows; target.Clear();
                     foreach (var row in (List<StoredFile>)loaded) target.Add(ToResultRow(row, mode == 1));
-                    var grid = mode == 4 ? linkGrid : mode == 0 ? duplicatesGrid : oldGrid; grid.RowCount = target.Count; grid.Invalidate();
+                    var grid = mode == 0 ? duplicatesGrid : oldGrid; grid.RowCount = target.Count; grid.Invalidate();
                 }
                 else if (mode == 2) { inventoryRows.Clear(); inventoryRows.AddRange((List<StoredFile>)loaded); inventoryGrid.RowCount = inventoryRows.Count; inventoryGrid.Invalidate(); }
                 else { issueRows.Clear(); issueRows.AddRange((List<CatalogIssueRow>)loaded); issueGrid.RowCount = issueRows.Count; issueGrid.Invalidate(); }
@@ -652,8 +648,6 @@ namespace MeriClean
             if (row.OldCandidate && !CatalogScanner.KnownDate(row.Snapshot.LastWriteTimeUtc))
                 label = mediaTab ? (protect ? "Chưa rõ tuổi · Giữ lại" : "Chưa rõ tuổi · Chọn riêng")
                     : group + (protect ? " · Giữ lại" : " · Bản dư") + " · Chưa rõ tuổi";
-            if (row.Snapshot.LinkCount > 1)
-                label = row.Snapshot.LinkCount + " tên · " + (protect ? "Giữ lại" : row.GroupId.HasValue ? group + " · Bản dư" : "Chọn riêng");
             return new ResultRow { StoredId = row.Id, File = row.Snapshot, Selected = row.Selected,
                 Protected = protect, GroupLabel = group, StatusLabel = label };
         }
@@ -664,16 +658,12 @@ namespace MeriClean
             catalogLoading = true; UpdateSelection(); string path = catalogResult.DatabasePath;
             try
             {
-                long linkDelta = 0;
                 var state = await Task.Run(() =>
                 {
                     using (var db = new ScanDatabase(path, false))
                     {
                         var before = db.ReadFile(id); if (before == null) return null;
-                        var snap = before.Snapshot;
-                        long previous = snap.LinkCount > 1 ? db.SelectedLinkBytes(snap.IdentityKey) : 0;
                         db.SetSelected(id, selected); db.Commit(); var after = db.ReadFile(id);
-                        if (snap.LinkCount > 1) linkDelta = db.SelectedLinkBytes(snap.IdentityKey) - previous;
                         return new[] { before, after };
                     }
                 });
@@ -681,15 +671,12 @@ namespace MeriClean
                 if (state[0].Selected != state[1].Selected)
                 {
                     int sign = state[1].Selected ? 1 : -1;
-                    cachedSelectedCount = Math.Max(0, cachedSelectedCount + sign); cachedSelectedBytes = Math.Max(0, cachedSelectedBytes + (state[1].Snapshot.LinkCount > 1 ? linkDelta : sign * state[1].Snapshot.Length));
+                    cachedSelectedCount = Math.Max(0, cachedSelectedCount + sign); cachedSelectedBytes = Math.Max(0, cachedSelectedBytes + sign * state[1].Snapshot.Length);
                 }
-                foreach (var row in duplicateRows.Concat(oldRows).Concat(linkRows)) if (row.StoredId == id) row.Selected = state[1].Selected;
-                duplicatesGrid.Invalidate(); oldGrid.Invalidate(); linkGrid.Invalidate();
+                foreach (var row in duplicateRows.Concat(oldRows)) if (row.StoredId == id) row.Selected = state[1].Selected;
+                duplicatesGrid.Invalidate(); oldGrid.Invalidate();
             }
-            catch (Exception ex) {
-                duplicatesGrid.Invalidate(); oldGrid.Invalidate(); linkGrid.Invalidate();
-                statusText.Text = "Không lưu được lựa chọn"; statusDetail.Text = ex.Message; Log(statusText.Text + ": " + ex.Message);
-            }
+            catch (Exception ex) { statusText.Text = "Không lưu được lựa chọn"; statusDetail.Text = ex.Message; Log(statusText.Text + ": " + ex.Message); }
             finally { catalogLoading = false; UpdateSelection(); }
         }
 
@@ -705,7 +692,7 @@ namespace MeriClean
                 statusText.Text = "Đã cập nhật lựa chọn · gồm cả các trang chưa mở";
             }
             catch (Exception ex) { statusText.Text = "Không cập nhật được lựa chọn"; statusDetail.Text = ex.Message; Log(statusText.Text + ": " + ex.Message); }
-            finally { SetBusy(false, false); if (activePage == 7) QueueCatalogPage(4, catalogOffsets[4]); else if (activePage >= 1 && activePage <= 4) QueueCatalogPage(activePage - 1, catalogOffsets[activePage - 1]); }
+            finally { SetBusy(false, false); if (activePage >= 1 && activePage <= 4) QueueCatalogPage(activePage - 1, catalogOffsets[activePage - 1]); }
         }
 
         private static HashSet<string> ParseExtensions(string input)
@@ -765,7 +752,7 @@ namespace MeriClean
             analyze.Enabled = !busy && !catalogLoading && catalogResult != null && catalogResult.CanClean && inventoryOnly;
             if (catalogResult != null)
             {
-                selectionText.Text = cachedSelectedCount.ToString("N0") + " đường dẫn · Ước tính " + Theme.Bytes(cachedSelectedBytes);
+                selectionText.Text = cachedSelectedCount.ToString("N0") + " file đã chọn · " + Theme.Bytes(cachedSelectedBytes);
                 cleanButton.Enabled = !busy && !catalogLoading && cachedSelectedCount > 0 && catalogResult.CanClean;
                 return;
             }
@@ -1019,8 +1006,7 @@ namespace MeriClean
         private async Task CleanCatalogSelection()
         {
             if (busy || catalogLoading || !catalogResult.CanClean || cachedSelectedCount == 0) return;
-            if (!ConfirmLinks()) return;
-            if (MessageBox.Show(this, "Chuyển " + cachedSelectedCount.ToString("N0") + " đường dẫn đã chọn vào Thùng rác?\r\nƯớc tính sau khi làm trống Thùng rác: " + Theme.Bytes(cachedSelectedBytes),
+            if (MessageBox.Show(this, "Chuyển " + cachedSelectedCount.ToString("N0") + " file đã chọn vào Thùng rác?",
                 "Xác nhận dọn file", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             var scan = catalogResult; IntPtr owner = Handle;
             scanCancellation = new CancellationTokenSource(); var token = scanCancellation.Token;
@@ -1044,10 +1030,6 @@ namespace MeriClean
                                 {
                                     var survivor = row.GroupId.HasValue ? db.GetKeeper(row.GroupId.Value) : null;
                                     if (row.GroupId.HasValue && survivor == null) throw new IOException("Bản giữ lại không còn khả dụng.");
-                                    if (row.Snapshot.LinkCount > 1 && survivor == null)
-                                        db.VerifyOtherLink(row);
-                                    if (survivor != null && survivor.Snapshot.IdentityKey == row.Snapshot.IdentityKey)
-                                        throw new IOException("Bản giữ lại phải độc lập.");
                                     using (CleanupGuard.Acquire(row.Snapshot, survivor == null ? null : new[] { survivor.Snapshot }, token))
                                     {
                                         if (NativeFileSystem.HasNamedStreams(row.Snapshot.FullPath)) throw new IOException("File có luồng NTFS bổ sung.");
@@ -1070,7 +1052,7 @@ namespace MeriClean
                 Log(statusText.Text);
             }
             catch (Exception ex) { Log("Dọn chưa hoàn tất: " + ex.Message); statusText.Text = "Dọn chưa hoàn tất"; }
-            finally { scanCancellation.Dispose(); scanCancellation = null; SetBusy(false, false); if (activePage == 7) QueueCatalogPage(4, catalogOffsets[4]); else if (activePage >= 1 && activePage <= 4) QueueCatalogPage(activePage - 1, 0); }
+            finally { scanCancellation.Dispose(); scanCancellation = null; SetBusy(false, false); if (activePage >= 1 && activePage <= 4) QueueCatalogPage(activePage - 1, 0); }
         }
 
         private void OnClosing(object sender, FormClosingEventArgs e)

@@ -1,20 +1,10 @@
 # MeriClean · Hướng dẫn sử dụng và tài liệu kỹ thuật
 
-**MeriClean 1.3.2** · Mở `release-1.3.2\MeriClean.exe`. Phiên bản này dùng quy trình quét hai bước của 1.3. Các mô tả của bản 1.4 đã gỡ được giữ lại để tra cứu lịch sử.
-
-### Hard Link trong bản 1.3.2
-
-1. Bấm **Bắt đầu quét** để tạo danh mục mới. Danh mục cũ giữ phân loại của bản đã quét. Tab **08 Hard Link** hiển thị các đường dẫn cùng trỏ đến một file. Hard Link hợp lệ không còn tạo dòng lỗi chỉ vì có nhiều tên.
-2. Nhấp đúp vào dòng để xem các tên cùng dùng dữ liệu, số tên đã thấy so với số Windows báo, dung lượng chung và số byte dự kiến thu hồi. Ví dụ **2/3** có nghĩa là còn một tên chưa thấy hoặc đã chuyển đi.
-3. Vào **File trùng → Tìm trùng từ danh mục** để so với các bản độc lập. Nếu A và B dùng chung dữ liệu 10 GB, còn C là bản sao riêng 10 GB, tổng theo đường dẫn là 30 GB. Sau khi gộp Hard Link còn 20 GB. Chọn A thu hồi 0 GB. Chọn cả A và B, giữ C, dự kiến thu hồi 10 GB sau khi làm trống Thùng rác.
-4. **Chọn từng đường dẫn cần dọn.** Lệnh chọn hàng loạt bỏ qua Hard Link. Nếu chưa có bản sao độc lập đã xác minh, phải còn ít nhất một đường dẫn khác trong danh mục có thể kiểm tra được. Nếu nhiều tên cùng trỏ đến bản được giữ của một nhóm trùng, tất cả tên của bản đó được bảo vệ.
-5. Chọn **Chuyển vào Thùng rác**. Xem từng nhóm tên sẽ chuyển và giữ, kiểm tra các dự án dùng đường dẫn đó, rồi xác nhận tổng. Hủy tại bước xem trước sẽ dừng trước khi chuyển bất kỳ file nào. Chỉ hỗ trợ dọn trên ổ cục bộ Fixed. Nếu phát hiện thay đổi danh tính, số liên kết hoặc nội dung không còn khớp bản giữ lại, app bỏ qua file liên quan.
-
-**Cách tính** · Gộp theo số sê-ri ổ và mã file Windows. Cộng kích thước logic một lần cho mỗi đối tượng dữ liệu. Nếu chưa chọn đủ số tên Windows báo thì dung lượng thu hồi của nhóm liên kết đó là 0. Dung lượng thực tế còn phụ thuộc nén, file thưa, cách phân bổ khối và việc làm trống Thùng rác. Không chọn cùng một vùng dữ liệu qua cả ổ cục bộ và ổ mạng.
+**MeriClean 1.3.1** · Mở `release-1.3.1\MeriClean.exe`. Phiên bản này dùng quy trình quét hai bước của 1.3. Các mô tả của bản 1.4 đã gỡ được giữ lại để tra cứu lịch sử.
 
 ### Sao chép đường dẫn
 
-Tại **File trùng**, **Video / ảnh cũ**, **Tất cả file**, **Hard Link** hoặc **Mục chưa kiểm tra**, chọn một dòng và nhấn **Ctrl+C**. Hoặc nhấp chuột phải trên dòng cần sao chép rồi chọn **Sao chép đường dẫn**. Dán bằng **Ctrl+V**. App lấy nguyên đường dẫn kể cả phần bị khuất, giữ dấu tiếng Việt và đường dẫn mạng. Bạn không cần đánh dấu file để dọn.
+Tại **File trùng**, **Video / ảnh cũ**, **Tất cả file** hoặc **Mục chưa kiểm tra**, chọn một dòng và nhấn **Ctrl+C**. Hoặc nhấp chuột phải trên dòng cần sao chép rồi chọn **Sao chép đường dẫn**. Dán bằng **Ctrl+V**. App lấy nguyên đường dẫn kể cả phần bị khuất, giữ dấu tiếng Việt và đường dẫn mạng. Bạn không cần đánh dấu file để dọn.
 
 ### Theo dõi ổ đĩa
 
@@ -105,9 +95,9 @@ Giữ đầy đủ lý do khi đổi trang, đóng rồi mở lại và xuất *
 
 <a id="su-dung"></a>
 
-## 2. Sử dụng bản 1.3.2
+## 2. Sử dụng bản 1.3.1
 
-Mở `release-1.3.2\MeriClean.exe` hoặc giải nén `MeriClean-1.3.2-Windows.zip` rồi chạy `MeriClean.exe`.
+Mở `release-1.3.1\MeriClean.exe` hoặc giải nén `MeriClean-1.3.1-Windows.zip` rồi chạy `MeriClean.exe`.
 
 1. Chọn ổ hoặc thư mục. Bật **Video / ảnh cũ** nếu cần, chỉnh mốc tuổi và các đuôi file.
 2. Bấm **Bắt đầu quét** để lập danh mục. File thiếu ngày sửa được để trống và không lọc vào danh sách cũ.
@@ -178,10 +168,10 @@ Sau **10 giây** không nhận được cập nhật, giao diện báo thời gi
 3. Nhấn **Chuyển vào Thùng rác** và xác nhận. App kiểm tra lại file và bản cần giữ trước khi chuyển. Xem số file đã chuyển và số file bỏ qua. Lý do bỏ qua được lưu trong báo cáo lượt quét khi ứng dụng ghi được danh mục.
 4. Để lấy lại file, mở **Thùng rác / Recycle Bin** trên Desktop, chọn file và dùng **Khôi phục / Restore**. Dung lượng thường chưa được giải phóng ngay khi file còn trong Thùng rác.
 
-**Giới hạn an toàn của bản 1.3.2**
+**Giới hạn an toàn của bản 1.4**
 
 - Chỉ chuyển vào Thùng rác trên ổ cục bộ Windows nhận là `DriveType.Fixed`, đang sẵn sàng, với đường dẫn tối đa 259 ký tự. Ổ mạng và ổ loại `Removable` chỉ hỗ trợ rà soát. Ổ được chia sẻ có thể được nhận là `Fixed` trên chính máy gắn ổ.
-- Bảo vệ file hệ thống, khu vực Windows, Program Files, ProgramData, AppData, Thùng rác, liên kết tượng trưng, các Hard Link được đánh dấu giữ lại và các trường hợp không xác minh được an toàn.
+- Bảo vệ file hệ thống, khu vực Windows, Program Files, ProgramData, AppData, Thùng rác, liên kết, file có nhiều hard link và các trường hợp không xác minh được an toàn.
 - Khi file bị sửa, mất, đổi danh tính, có luồng NTFS phụ chưa kiểm tra hoặc bản giữ lại không còn hợp lệ, bỏ qua thao tác liên quan. Nếu Windows không xác nhận có thể đưa vào Thùng rác, không chuyển sang xóa vĩnh viễn.
 - Quét chỉ đọc dữ liệu nguồn. App không tự dọn khi khởi động hay theo lịch. App ghi danh mục và nhật ký vào thư mục riêng.
 
@@ -206,7 +196,7 @@ MeriClean không tự tải nội dung source lên dịch vụ bên ngoài. Danh
 
 ## 6. Sức khỏe ổ đĩa
 
-Từ bản 1.3.1, khi tab **Sức khỏe ổ đĩa** hiển thị, ứng dụng lấy mẫu trong nền mỗi 3 giây. App bỏ qua nhịp mới nếu lần đọc trước còn chạy và dừng lên lịch khi rời tab. Nhấn **Đọc lại chỉ số** để cập nhật ngay khi đang rảnh. Mốc giờ là lần đọc thành công gần nhất. Khi truy vấn thất bại, app báo dữ liệu cũ và tự thử lại. Tốc độ thay đổi thực tế tùy Windows và thiết bị. Mỗi cột thiết bị thể hiện dữ liệu mà Windows hoặc bộ điều khiển cung cấp. Xem thời điểm đọc và hàng **Nguồn cảm biến** khi đối chiếu.
+Trong bản 1.3.1, khi tab **Sức khỏe ổ đĩa** hiển thị, ứng dụng lấy mẫu trong nền mỗi 3 giây. App bỏ qua nhịp mới nếu lần đọc trước còn chạy và dừng lên lịch khi rời tab. Nhấn **Đọc lại chỉ số** để cập nhật ngay khi đang rảnh. Mốc giờ là lần đọc thành công gần nhất. Khi truy vấn thất bại, app báo dữ liệu cũ và tự thử lại. Tốc độ thay đổi thực tế tùy Windows và thiết bị. Mỗi cột thiết bị thể hiện dữ liệu mà Windows hoặc bộ điều khiển cung cấp. Xem thời điểm đọc và hàng **Nguồn cảm biến** khi đối chiếu.
 
 | Chỉ số | Cách đọc |
 | --- | --- |
@@ -220,7 +210,7 @@ Dấu **—** nghĩa là chưa có số liệu. Nếu chỉ có tên ổ, kiểm
 
 <a id="ky-thuat"></a>
 
-## 7. Công nghệ và cơ chế hoạt động
+## 7. Công nghệ và cơ chế hoạt động của bản 1.4
 
 ### 7.1. Thành phần dự án
 
@@ -250,10 +240,10 @@ Mỗi lượt có cơ sở dữ liệu riêng với `user_version = 1`. `roots` 
 
 ### 7.3. Tìm trùng và bảo vệ bản giữ lại
 
-1. Chỉ đọc nội dung những file còn khả dụng, có danh tính phù hợp, có ít nhất một liên kết và có ứng viên cùng kích thước nhưng khác danh tính. File có kích thước duy nhất đã được loại khỏi nhóm trùng.
+1. Chỉ đọc nội dung những file còn khả dụng, có danh tính phù hợp, có một liên kết và có ít nhất một ứng viên khác cùng kích thước. File có kích thước duy nhất đã được loại khỏi nhóm trùng.
 2. Kiểm tra luồng NTFS phụ (ADS). Nếu có luồng chưa được đối chiếu, bảo vệ file và ghi lý do. Đối với ứng viên hợp lệ, đọc tuần tự tối đa một lượt để tính SHA-256 bằng bộ đệm 1 MiB dùng lại.
 3. Giới hạn số byte theo độ dài đã ghi nhận để tránh đọc mãi file đang được nối thêm dữ liệu. Kiểm tra lại danh tính, kích thước và thời gian trước, trong và sau khi mở đọc. Nếu phát hiện thay đổi, bỏ kết quả băm của file đó.
-4. Nhóm theo cặp **độ dài và SHA-256** khi có ít nhất hai thành viên. Bản 1.3.2 ưu tiên giữ file có một tên, sau đó ưu tiên lần sửa mới nhất, nếu bằng nhau thì lấy mã bản ghi nhỏ nhất. Tên hoặc đuôi giống nhau không đủ để kết luận trùng.
+4. Nhóm theo cặp **độ dài và SHA-256** khi có ít nhất hai thành viên. Bản 1.4 ưu tiên giữ file có lần sửa mới nhất, nếu bằng nhau thì lấy mã bản ghi nhỏ nhất. Tên hoặc đuôi giống nhau không đủ để kết luận trùng.
 5. Khi người dùng xác nhận dọn, `CleanupGuard` chặn ghi và xóa bản giữ lại, chặn ghi bản được chọn rồi so từng byte của bản dư với bản giữ. Đây là bước bảo vệ ngay trước thao tác dọn, tách khỏi lượt quét.
 6. `RecycleService` yêu cầu Shell chuyển vào Thùng rác. Trình xử lý sự kiện chặn thao tác thiếu cờ đưa vào Thùng rác và kiểm tra kết quả từng file. App cập nhật trạng thái và số thành viên của nhóm sau khi chuyển thành công.
 
@@ -272,10 +262,10 @@ Mở PowerShell tại thư mục `MeriClean`. [build.ps1](build.ps1) dùng `csc.
 | Lệnh | Tác dụng |
 | --- | --- |
 | `.\build.ps1 -OutputDirectory 'test-output\manual-build'` | Biên dịch thử vào thư mục riêng để giữ nguyên bản phát hành. |
-| `.\build.ps1` | Kết quả mặc định là `release-1.3.2\MeriClean.exe`. Có thể ghi đè EXE cùng tên. |
+| `.\build.ps1` | Kết quả mặc định là `release-1.3.1\MeriClean.exe`. Có thể ghi đè EXE cùng tên. |
 | `.\test.ps1` | Chạy các bộ kiểm thử trong [Tests](Tests) với dữ liệu thử riêng, gồm kiểm tra giao diện ẩn, dịch vụ Windows, khóa file, SQLite, Win32 và tiến trình quét. |
 | `.\test.ps1 -Stress` | Chạy thêm bài thử một triệu bản ghi thông tin file giả lập. |
-| `.\test.ps1 -IncludeRecycleIntegration` | Tùy chọn có tác động thật. Tạo một file `.txt` nhỏ trong `test-output\fixture`, đặt ngày sửa cũ, kiểm tra khóa và chuyển chính file thử vào Thùng rác. Bài thử tiếp theo tạo file mẫu và Hard Link, chuyển tên liên kết vào Thùng rác rồi kiểm tra nội dung qua tên được giữ. Nếu Windows từ chối, báo lỗi và không xóa vĩnh viễn. |
+| `.\test.ps1 -IncludeRecycleIntegration` | Tùy chọn có tác động thật. Tạo một file `.txt` nhỏ trong `test-output\fixture`, đặt ngày sửa cũ, kiểm tra khóa và chuyển chính file thử vào Thùng rác. Nếu Windows từ chối, báo lỗi và không xóa vĩnh viễn. |
 | `.\tools\Create-Icon.ps1` | Tạo lại biểu tượng khi cần. |
 
 Các bài thử mặc định dùng dữ liệu riêng ở `Tests\fixtures` và `test-output`, không chuyển file vào Thùng rác. [WorkerScanTests.cs](Tests/WorkerScanTests.cs) có trường hợp 272 file, trong đó một file thưa có kích thước logic 4 TiB, cùng các tình huống file tăng kích thước, bị khóa hoặc tiến trình không phản hồi. [ScaleStressTests.cs](Tests/ScaleStressTests.cs) kiểm tra lưu trữ và truy vấn bằng dữ liệu giả lập. Các bài này chưa chứng minh đã đọc một triệu file thật hay hơn 10 TB dữ liệu thật.
@@ -320,12 +310,6 @@ Liên kết tới mã nguồn và các bản trước dùng trong thư mục d�
 ### Bản 1.3.1 · 22/12/2026
 
 Khôi phục quy trình quét của 1.3. [PathGrid.cs](src/PathGrid.cs) lấy giá trị đầy đủ từ cột đường dẫn của dòng hiện tại. [DriveHealthView.cs](src/DriveHealthView.cs) dùng bộ hẹn giờ Windows Forms, đọc nền và chỉ cập nhật ô thay đổi khi danh sách thiết bị ổn định. Bộ kiểm thử mặc định đã qua, gồm kiểm tra đường dẫn của bốn bảng, cập nhật nhiệt độ giả lập, gỡ thiết bị giả lập và quét hai bước. Đã kiểm tra hai lần đọc cảm biến thật trên máy phát triển. Chưa kiểm thử quét trên ổ thật hơn 10 TB.
-
-### Bản 1.3.2 · 22/12/2026
-
-[HardLinks.cs](src/HardLinks.cs) bổ sung tab phân trang và hộp kiểm tra trước khi dọn. [CatalogScanner.cs](src/CatalogScanner.cs) dùng lại SHA-256 khi danh tính, số liên kết, kích thước và thời gian khớp. [ScanDatabase.cs](src/ScanDatabase.cs) lưu chỉ mục cho các tên chung dữ liệu và tính dung lượng theo lựa chọn. Giữ quy trình quét hai bước của 1.3.1.
-
-Đã qua bộ kiểm thử mặc định và thử tải một triệu bản ghi giả lập. Đã thử Hard Link thật, tên nằm ngoài phạm vi, thay đổi số liên kết, trùng với bản sao độc lập và chuyển riêng tên liên kết thử vào Thùng rác Windows. Chưa thử trên toàn bộ ổ dùng chung hơn 10 TB.
 
 ### 9.2. Cách cập nhật từ bản sau
 

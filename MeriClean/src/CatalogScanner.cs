@@ -86,7 +86,6 @@ namespace MeriClean
                         }
                         catch (Exception ex) { if (!IsFileError(ex)) throw; Issue(input, "RootUnavailable", ex.Message); }
                     }
-                    db.SetInfo("hardlinks", "1");
                     EnumerateAll(options, extensions);
                     result.TraversalFinished = true;
                     db.Commit(); Persist("running");
@@ -164,9 +163,9 @@ namespace MeriClean
                             else
                             {
                                 snapshot = NativeFileSystem.CaptureSnapshot(entry.FullPath); available = true;
-                                canHash = !String.IsNullOrEmpty(snapshot.IdentityKey) && snapshot.LinkCount > 0;
+                                canHash = !String.IsNullOrEmpty(snapshot.IdentityKey) && snapshot.LinkCount == 1;
                                 if (String.IsNullOrEmpty(snapshot.IdentityKey)) { reason = "Hệ thống file chưa cung cấp danh tính file để xác minh an toàn."; Issue(entry.FullPath, "IdentityUnavailable", reason); }
-                                else if (snapshot.LinkCount == 0) { reason = "Không đọc được số liên kết."; Issue(entry.FullPath, "IdentityUnavailable", reason); }
+                                else if (snapshot.LinkCount > 1) { reason = "Hard link: đã thống kê từng tên file; các tên dùng chung dữ liệu nên không tính là bản sao có thể dọn."; Issue(entry.FullPath, "HardLink", reason); }
                             }
                         }
                         catch (Exception ex) { if (!IsFileError(ex)) throw; reason = ex.Message; Issue(entry.FullPath, "MetadataUnreadable", reason); }
@@ -231,7 +230,7 @@ namespace MeriClean
             while (true)
             {
                 token.ThrowIfCancellationRequested();
-                var page = ReadFiles("SELECT f.id," + SnapshotColumns("f.") + " FROM files f WHERE f.id>? AND f.available=1 AND f.can_hash=1 AND EXISTS(SELECT 1 FROM files o WHERE o.can_hash=1 AND o.available=1 AND o.length=f.length AND o.id<>f.id AND o.identity_key<>f.identity_key) ORDER BY f.id LIMIT ?", lastId, PageSize);
+                var page = ReadFiles("SELECT f.id," + SnapshotColumns("f.") + " FROM files f WHERE f.id>? AND f.available=1 AND f.can_hash=1 AND EXISTS(SELECT 1 FROM files o WHERE o.can_hash=1 AND o.available=1 AND o.length=f.length AND o.id<>f.id) ORDER BY f.id LIMIT ?", lastId, PageSize);
                 if (page.Count == 0) break;
                 foreach (var file in page)
                 {
@@ -244,19 +243,8 @@ namespace MeriClean
                             Issue(file.Snapshot.FullPath, "NamedStreams", reason);
                             db.ExecuteWrite("UPDATE files SET can_hash=0,protected_cleanup=1,status_reason=? WHERE id=?", reason, file.Id); continue;
                         }
-                        var snap = file.Snapshot;
-                        string hash = null;
-                        if (snap.LinkCount > 1)
-                        {
-                            if (!NativeFileSystem.IsUnchanged(snap)) throw new IOException("Liên kết đã thay đổi khi kiểm tra.");
-                            using (var prior = db.Prepare("SELECT hash FROM files WHERE link_count>1 AND identity_key=? AND length=? AND modified_utc=? AND created_utc=? AND link_count=? AND hash IS NOT NULL AND available=1 LIMIT 1"))
-                            {
-                                prior.Bind(snap.IdentityKey, snap.Length, snap.LastWriteTimeUtc.Ticks, snap.CreationTimeUtc.Ticks, (long)snap.LinkCount);
-                                if (prior.Read()) hash = prior.GetString(0);
-                            }
-                        }
-                        if (hash == null) { hash = Hash(snap); result.HashedFiles++; }
-                        db.ExecuteWrite("UPDATE files SET hash=? WHERE id=?", hash, file.Id);
+                        string hash = Hash(file.Snapshot);
+                        db.ExecuteWrite("UPDATE files SET hash=? WHERE id=?", hash, file.Id); result.HashedFiles++;
                     }
                     catch (Exception ex) { if (!IsFileError(ex)) throw; Invalidate(file, "ContentUnreadable", ex.Message); }
                     Report("Hashing", file.Snapshot.FullPath, false);
@@ -273,12 +261,11 @@ namespace MeriClean
             Report("Indexing", "Đang nhóm các kết quả SHA-256 trong danh mục", true);
             db.ExecuteWrite("CREATE INDEX IF NOT EXISTS group_key ON groups(length,hash)");
             db.ExecuteWrite("CREATE INDEX IF NOT EXISTS keeper_order ON files(length,hash,modified_utc DESC,id)");
-            db.ExecuteWrite("INSERT INTO groups(length,hash,member_count) SELECT length,hash,COUNT(*) FROM files WHERE available=1 AND hash IS NOT NULL GROUP BY length,hash HAVING COUNT(DISTINCT identity_key)>1");
+            db.ExecuteWrite("INSERT INTO groups(length,hash,member_count) SELECT length,hash,COUNT(*) FROM files WHERE available=1 AND hash IS NOT NULL GROUP BY length,hash HAVING COUNT(*)>1");
             token.ThrowIfCancellationRequested();
-            db.ExecuteWrite("UPDATE groups SET keeper_id=(SELECT id FROM files WHERE available=1 AND length=groups.length AND hash=groups.hash ORDER BY (link_count>1),modified_utc DESC,id LIMIT 1)");
+            db.ExecuteWrite("UPDATE groups SET keeper_id=(SELECT id FROM files WHERE available=1 AND length=groups.length AND hash=groups.hash ORDER BY modified_utc DESC,id LIMIT 1)");
             db.ExecuteWrite("UPDATE files SET group_id=COALESCE((SELECT id FROM groups WHERE groups.length=files.length AND groups.hash=files.hash),0) WHERE hash IS NOT NULL AND available=1");
             db.ExecuteWrite("UPDATE files SET keeper=1 WHERE id IN (SELECT keeper_id FROM groups)");
-            db.ExecuteWrite("UPDATE files SET keeper=1 WHERE link_count>1 AND group_id>0 AND identity_key=(SELECT k.identity_key FROM groups g JOIN files k ON k.id=g.keeper_id WHERE g.id=files.group_id)");
             db.Commit();
         }
         private string Hash(FileSnapshot file)

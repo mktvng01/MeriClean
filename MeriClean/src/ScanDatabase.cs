@@ -45,7 +45,7 @@ namespace MeriClean
         public long OldCount, UnknownAgeCount;
         public long DuplicateGroups;
         public long DuplicateRows;
-        public long ReclaimableBytes, LinkRows, LinkData, UniqueBytes;
+        public long ReclaimableBytes;
         public long IssueCount;
         public long SelectedCount;
         public long SelectedBytes;
@@ -133,7 +133,6 @@ namespace MeriClean
             Execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
             Execute("CREATE TABLE IF NOT EXISTS directories (id INTEGER PRIMARY KEY, path TEXT NOT NULL, path_key TEXT NOT NULL UNIQUE, state INTEGER NOT NULL DEFAULT 0, identity_key TEXT UNIQUE)");
             Execute("CREATE INDEX IF NOT EXISTS directories_pending ON directories(state,id)");
-            Execute("CREATE INDEX IF NOT EXISTS file_links ON files(identity_key,id) WHERE link_count>1");
             Execute("CREATE INDEX IF NOT EXISTS files_size ON files(can_hash,available,length,id)");
             Execute("CREATE INDEX IF NOT EXISTS files_hash ON files(length,hash,id)");
             Execute("CREATE INDEX IF NOT EXISTS files_group ON files(group_id,available,keeper DESC,modified_utc DESC,id)");
@@ -298,26 +297,10 @@ namespace MeriClean
             if (limit < 1 || limit > 1000) throw new ArgumentOutOfRangeException("limit", "Result pages must contain 1 to 1000 rows.");
         }
 
-        public void VerifyOtherLink(StoredFile row)
-        {
-            using (var q = Prepare("SELECT " + FileColumns + " FROM files WHERE link_count>1 AND identity_key=? AND id<>? AND available=1 AND selected=0"))
-            {
-                q.Bind(row.Snapshot.IdentityKey, row.Id);
-                while (q.Read())
-                {
-                    var other = ReadStoredFile(q).Snapshot;
-                    if (other.LinkCount == row.Snapshot.LinkCount && NativeFileSystem.IsUnchanged(other)) return;
-                }
-            }
-            throw new IOException("Cần giữ một đường dẫn đã xác minh hoặc tìm được bản sao độc lập trước khi dọn.");
-        }
-
         public void SetSelected(long id, bool selected)
         {
             BeginBatch();
-            if (selected && ScalarLong("SELECT COUNT(*) FROM files WHERE id=? AND link_count>1 AND group_id=0 AND available=1 AND protected_cleanup=0", id) != 0)
-                VerifyOtherLink(ReadFile(id));
-            if (selected) Execute("UPDATE files SET selected=1 WHERE id=? AND available=1 AND keeper=0 AND protected_cleanup=0 AND (old_candidate=1 OR link_count>1 OR group_id IN (SELECT id FROM groups WHERE member_count>1))", id);
+            if (selected) Execute("UPDATE files SET selected=1 WHERE id=? AND available=1 AND keeper=0 AND protected_cleanup=0 AND (old_candidate=1 OR group_id IN (SELECT id FROM groups WHERE member_count>1))", id);
             else Execute("UPDATE files SET selected=0 WHERE id=?", id);
             TrackWrite();
         }
@@ -330,7 +313,7 @@ namespace MeriClean
         {
             BeginBatch(); string filter = old ? "old_candidate=1" : "group_id IN (SELECT id FROM groups WHERE member_count>1)";
             if (selected) Execute("UPDATE files SET selected=1 WHERE " + filter +
-                " AND available=1 AND keeper=0 AND protected_cleanup=0 AND link_count<=1 AND (old_candidate=0 OR (" + KnownModification + "))");
+                " AND available=1 AND keeper=0 AND protected_cleanup=0 AND (old_candidate=0 OR (" + KnownModification + "))");
             else Execute("UPDATE files SET selected=0 WHERE " + filter);
             TrackWrite();
         }
@@ -345,10 +328,8 @@ namespace MeriClean
             if (group > 0)
             {
                 Execute("UPDATE groups SET member_count=(SELECT COUNT(*) FROM files WHERE files.group_id=groups.id AND files.available=1) WHERE id=?", group);
-                if (ScalarLong("SELECT member_count FROM groups WHERE id=?", group) < 2 ||
-                    ScalarLong("SELECT COUNT(*) FROM files WHERE group_id=? AND available=1 AND keeper=0", group) == 0)
+                if (ScalarLong("SELECT member_count FROM groups WHERE id=?", group) < 2)
                 {
-                    Execute("UPDATE groups SET member_count=0 WHERE id=?", group);
                     Execute("UPDATE files SET group_id=0,keeper=0,selected=0 WHERE group_id=? AND available=1", group);
                     Execute("UPDATE groups SET keeper_id=0 WHERE id=?", group);
                 }
@@ -356,44 +337,15 @@ namespace MeriClean
             TrackWrite();
         }
 
-        // A name moved to the Recycle Bin still counts as a link until the bin is emptied.
-        // Never credit unseen names, previously moved names or protected survivors.
-        private long LinkEstimate(string filter)
-        {
-            return ScalarLong("SELECT COALESCE(SUM(bytes),0) FROM (SELECT MAX(length) bytes FROM files WHERE link_count>1 AND available=1 AND keeper=0 AND protected_cleanup=0 AND " +
-                filter + " GROUP BY identity_key HAVING COUNT(*)=MAX(link_count) AND MIN(link_count)=MAX(link_count))");
-        }
-
-        public long SelectedLinkBytes(string key)
-        {
-            return ScalarLong("SELECT CASE WHEN COUNT(*)=MAX(link_count) AND MIN(link_count)=MAX(link_count) THEN MAX(length) ELSE 0 END FROM files WHERE link_count>1 AND identity_key=? AND selected=1 AND available=1", key);
-        }
-
-        public List<StoredFile> ReadLinks(long offset, int limit)
-        {
-            ValidatePage(offset, limit);
-            var rows = new List<StoredFile>();
-            using (var q = Prepare("SELECT " + FileColumns + " FROM files WHERE link_count>1 AND available=1 ORDER BY identity_key,id LIMIT ? OFFSET ?"))
-            {
-                q.Bind(limit, offset);
-                while (q.Read()) rows.Add(ReadStoredFile(q));
-            }
-            return rows;
-        }
-
         public DatabaseSummary GetSummary()
         {
             var s = new DatabaseSummary();
-            using (var q = Prepare("SELECT COUNT(*),COALESCE(SUM(length),0),COALESCE(SUM(CASE WHEN old_candidate=1 AND (available=1 OR NOT (" + KnownModification + ")) THEN 1 ELSE 0 END),0),COALESCE(SUM(CASE WHEN selected=1 AND available=1 AND keeper=0 AND protected_cleanup=0 THEN 1 ELSE 0 END),0),COALESCE(SUM(CASE WHEN selected=1 AND available=1 AND keeper=0 AND protected_cleanup=0 AND link_count<=1 THEN length ELSE 0 END),0) FROM files"))
+            using (var q = Prepare("SELECT COUNT(*),COALESCE(SUM(length),0),COALESCE(SUM(CASE WHEN old_candidate=1 AND (available=1 OR NOT (" + KnownModification + ")) THEN 1 ELSE 0 END),0),COALESCE(SUM(CASE WHEN selected=1 AND available=1 AND keeper=0 AND protected_cleanup=0 THEN 1 ELSE 0 END),0),COALESCE(SUM(CASE WHEN selected=1 AND available=1 AND keeper=0 AND protected_cleanup=0 THEN length ELSE 0 END),0) FROM files"))
             { q.Read(); s.FileCount = q.GetInt64(0); s.TotalBytes = q.GetInt64(1); s.OldCount = q.GetInt64(2); s.SelectedCount = q.GetInt64(3); s.SelectedBytes = q.GetInt64(4); }
             using (var q = Prepare("SELECT COUNT(*),COALESCE(SUM(member_count),0) FROM groups WHERE member_count>1"))
             { q.Read(); s.DuplicateGroups = q.GetInt64(0); s.DuplicateRows = q.GetInt64(1); }
             s.UnknownAgeCount = ScalarLong("SELECT COUNT(*) FROM files WHERE old_candidate=1 AND NOT (" + KnownModification + ")");
-            s.LinkRows = ScalarLong("SELECT COUNT(*) FROM files WHERE link_count>1 AND available=1");
-            s.LinkData = ScalarLong("SELECT COUNT(DISTINCT identity_key) FROM files WHERE link_count>1 AND available=1");
-            s.UniqueBytes = s.TotalBytes - ScalarLong("SELECT COALESCE(SUM(overlap),0) FROM (SELECT SUM(length)-MAX(length) overlap FROM files WHERE link_count>1 AND identity_key IS NOT NULL GROUP BY identity_key)");
-            s.SelectedBytes += LinkEstimate("selected=1");
-            s.ReclaimableBytes = LinkEstimate("group_id>0") + ScalarLong("SELECT COALESCE(SUM(length),0) FROM files WHERE link_count<=1 AND available=1 AND keeper=0 AND protected_cleanup=0 AND group_id IN (SELECT id FROM groups WHERE member_count>1)");
+            s.ReclaimableBytes = ScalarLong("SELECT COALESCE(SUM(length),0) FROM files WHERE available=1 AND keeper=0 AND protected_cleanup=0 AND group_id IN (SELECT id FROM groups WHERE member_count>1)");
             s.IssueCount = ScalarLong("SELECT COUNT(*) FROM issues"); return s;
         }
 

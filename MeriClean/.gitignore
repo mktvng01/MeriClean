@@ -1,0 +1,4 @@
+test-output/
+*.pdb
+Tests/bin/
+Tests/*.exe

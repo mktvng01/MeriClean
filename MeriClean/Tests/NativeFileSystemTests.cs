@@ -28,7 +28,6 @@ internal static class NativeFileSystemTests
             LongPathsAndSnapshots();
             HiddenSystemFilesAndStreams();
             HardLinksAndLocks();
-            LinkCatalog();
             JunctionMetadata();
             LargeSparseMetadata();
             EnumerationDisposesHandles();
@@ -190,61 +189,6 @@ internal static class NativeFileSystemTests
             Check(threw, "sharing violation reported as unreadable content, not empty file");
         }
         using (var stream = NativeFileSystem.OpenRead(original)) Check(stream.Length == 4, "read handle works after lock released");
-    }
-
-    private static void LinkCatalog()
-    {
-        var dir = Folder("links-scan");
-        var original = Path.Combine(dir, "source.mov");
-        var alias = Path.Combine(dir, "media.bin");
-        Write(original, new byte[] { 2,4,6,8 });
-        Check(CreateHardLinkW(alias, original, IntPtr.Zero), "create catalog hardlink");
-        var opts = new ScanOptions(); opts.Roots.Add(dir);
-        var token = System.Threading.CancellationToken.None;
-        string dbPath = Path.Combine(fixtureRoot, "catalog", "links.sqlite");
-        var scan = new CatalogScanner().Scan(opts, dbPath, token, null);
-        Check(scan.CoverageComplete && scan.HashedFiles == 0, "aliases alone do not require hashing");
-        using (var db = new ScanDatabase(dbPath, false))
-        {
-            var s = db.GetSummary();
-            Check(s.LinkRows == 2 && s.LinkData == 1 && s.TotalBytes == 8 && s.UniqueBytes == 4 && s.DuplicateGroups == 0, "two names one object");
-            var links = db.ReadLinks(0, 10);
-            db.SetSelected(links[0].Id, true);
-            Check(db.GetSummary().SelectedCount == 1 && db.GetSummary().SelectedBytes == 0, "one alias frees no space");
-            bool prevented = false;
-            try { db.SetSelected(links[1].Id, true); } catch(IOException) { prevented = true; }
-            Check(prevented, "keep one alias without independent survivor");
-        }
-        File.Copy(original,Path.Combine(dir,"independent.mp4"));
-        dbPath = Path.Combine(fixtureRoot, "catalog", "links-dup.sqlite");
-        opts.FindDuplicates = false;
-        scan = new CatalogScanner().Scan(opts, dbPath, token, null);
-        Check(scan.IssueCount == 0 && scan.BytesRead == 0, "inventory hard links are not issues");
-        new CatalogScanner().Analyze(dbPath,token,null);
-        scan = CatalogScanResult.Load(dbPath);
-        Check(scan.CoverageComplete && scan.HashedFiles == 2 && scan.BytesRead == 8, "hash once per independent object");
-        using (var db = new ScanDatabase(dbPath, false))
-        {
-            var s = db.GetSummary();
-            Check(s.DuplicateGroups == 1 && s.DuplicateRows == 3 && s.ReclaimableBytes == 4 && s.UniqueBytes == 8,"mixed duplicate group");
-            db.SelectAll(false,true);
-            Check(db.GetSummary().SelectedCount == 0, "no bulk link selection");
-            var links = db.ReadLinks(0,10);
-            foreach(var link in links) db.SetSelected(link.Id,true);
-            Check(db.GetSummary().SelectedBytes == 4 && db.GetSummary().SelectedCount == 2, "count bytes once");
-            var survivor = db.GetKeeper(links[0].GroupId.Value);
-            using (CleanupGuard.Acquire(links[0].Snapshot,new[] { survivor.Snapshot },token)) {}
-            Check(CreateHardLinkW(Path.Combine(fixtureRoot,"outside.mov"),original,IntPtr.Zero), "outside name");
-            Check(!ScanEngine.IsUnchanged(links[0].Snapshot), "changed link count veto");
-        }
-        opts.FindDuplicates = true;
-        dbPath = Path.Combine(fixtureRoot, "catalog", "outside.sqlite");
-        scan = new CatalogScanner().Scan(opts, dbPath, token, null);
-        using (var db = new ScanDatabase(dbPath,false))
-        {
-            foreach(var link in db.ReadLinks(0,10)) db.SetSelected(link.Id,true);
-            Check(db.GetSummary().ReclaimableBytes == 0 && db.GetSummary().SelectedBytes == 0, "unseen link prevents space credit");
-        }
     }
 
     private static void JunctionMetadata()
