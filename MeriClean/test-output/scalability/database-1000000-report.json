@@ -1,0 +1,14 @@
+{
+  "test": "disk-backed synthetic metadata; no source file bytes read",
+  "records": 1000000,
+  "logicalBytesOnly": 67108864000000,
+  "actualSourceBytesRead": 0,
+  "checksPassed": 1014,
+  "durationSeconds": 20.362,
+  "peakPrivateBytes": 43851776,
+  "privateBytesGrowth": 27693056,
+  "peakWorkingSetBytes": 43995136,
+  "databaseBytes": 331902976,
+  "nativeSQLite": "3.43.2",
+  "passed": true
+}
